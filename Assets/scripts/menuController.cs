@@ -1,27 +1,34 @@
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 public class menuController : MonoBehaviour
 {
     [Header("Levels To Load")]
-    public string _newGameLevel;
+    public string _newGameLevel = "level_1";
     public string levelToLoad;
     [SerializeField] private GameObject noSaveGameDialog = null;
 
+    void Start()
+    {
+        // Coming back from a paused game must not leave time frozen.
+        Time.timeScale = 1f;
+    }
+
     public void NewGameDialogYes()
     {
+        SaveSystem.DeleteSave();
         SceneManager.LoadScene(_newGameLevel);
     }
 
     public void LoadGameDialogYes()
     {
-        if (PlayerPrefs.HasKey("SavedLevel"))
+        levelToLoad = SaveSystem.Load().currentLevel;
+
+        if (SaveSystem.HasSave && Application.CanStreamedLevelBeLoaded(levelToLoad))
         {
-            levelToLoad = PlayerPrefs.GetString("SavedLevel");
             SceneManager.LoadScene(levelToLoad);
         }
-        else
+        else if (noSaveGameDialog != null)
         {
             noSaveGameDialog.SetActive(true);
         }
@@ -29,7 +36,10 @@ public class menuController : MonoBehaviour
 
     public void ExitButton()
     {
-               Application.Quit();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
-    
 }
